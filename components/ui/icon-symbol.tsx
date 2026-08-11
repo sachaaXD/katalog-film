@@ -21,9 +21,8 @@ const MAPPING = {
 } as IconMapping;
 
 /**
- * An icon component that uses native SF Symbols on iOS, and Material Icons on Android and web.
- * This ensures a consistent look across platforms, and optimal resource usage.
- * Icon `name`s are based on SF Symbols and require manual mapping to Material Icons.
+ * Komponen ikon untuk tampilan tab dan navigasi.
+ * Ini memakai MaterialIcons di Android/web, dan bisa dipetakan dari SF Symbols.
  */
 export function IconSymbol({
   name,

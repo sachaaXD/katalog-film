@@ -1,98 +1,216 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+// Import komponen dasar React Native untuk membuat tampilan.
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+  RefreshControl,
+  SafeAreaView,
+} from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+// Ambil fungsi API dan tipe Movie dari file API kita sendiri.
+import { fetchMovies, type Movie } from "@/api/movieApi";
 
+// Halaman utama yang menampilkan daftar film.
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const router = useRouter(); // pakai router untuk pindah ke halaman detail
+  const [movies, setMovies] = useState<Movie[]>([]); // simpan daftar film
+  const [loading, setLoading] = useState(true); // status loading pertama
+  const [refreshing, setRefreshing] = useState(false); // status saat refresh
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  // Fungsi untuk memanggil API dan menyimpan hasilnya.
+  const loadMovies = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true); // saat refresh pull-to-refresh
+    } else {
+      setLoading(true); // saat pertama kali masuk halaman
+    }
+
+    try {
+      const data = await fetchMovies();
+      setMovies(data);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMovies();
+  }, [loadMovies]);
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={() => loadMovies(true)} />
+      }
+      >
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.eyebrow}>MOVIE LIBRARY</Text>
+            <Text style={styles.title}>Temukan film{`\n`}favoritmu.</Text>
+          </View>
+          <View style={styles.headerIcon}>
+            <Ionicons name="film-outline" size={22} color="#F5C451" />
+          </View>
+        </View>
+
+        <View style={styles.introRow}>
+          <Text style={styles.sectionTitle}>Koleksi pilihan</Text>
+          <Text style={styles.count}>{movies.length} film</Text>
+        </View>
+
+        {loading ? (
+          <View style={styles.loaderContainer}>
+            <ActivityIndicator size="small" color="#F5C451" />
+            <Text style={styles.loadingText}>Menyiapkan koleksi...</Text>
+          </View>
+        ) : (
+          <View style={styles.moviesGrid}>
+            {movies.map((movie) => (
+              <TouchableOpacity
+                key={movie.id}
+                style={styles.movieCard}
+                activeOpacity={0.86}
+                onPress={() => router.push({ pathname: "/detail/[id]", params: { id: movie.id.toString() } })}
+              >
+                <View>
+                  <Image source={typeof movie.image === "string" ? { uri: movie.image } : movie.image} style={styles.movieImage} />
+                  <View style={styles.cardBadge}><Ionicons name="play" size={10} color="#151515" /></View>
+                </View>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.movieTitle} numberOfLines={2}>{movie.title}</Text>
+                  <Text style={styles.movieMeta}>FEATURED</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: "#111111",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#111111",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  content: {
+    padding: 22,
+    paddingBottom: 36,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    marginBottom: 30,
+  },
+  eyebrow: {
+    color: "#F5C451",
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 2,
+    marginBottom: 10,
+  },
+  headerIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#242424",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    fontSize: 34,
+    lineHeight: 39,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    letterSpacing: -0.5,
+  },
+  introRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    marginBottom: 15,
+  },
+  sectionTitle: {
+    color: "#FFFFFF",
+    fontSize: 19,
+    fontWeight: "700",
+  },
+  count: {
+    color: "#8F8F8F",
+    fontSize: 13,
+  },
+  loaderContainer: {
+    minHeight: 300,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: "#A5A5A5",
+  },
+  moviesGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+
+  movieCard: {
+    width: "48.2%",
+    marginBottom: 18,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: "#1D1D1D",
+  },
+  movieImage: {
+    width: "100%",
+    height: 225,
+    backgroundColor: "#2B2B2B",
+  },
+  cardBadge: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#F5C451",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardInfo: {
+    padding: 12,
+    minHeight: 70,
+  },
+  movieTitle: {
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  movieMeta: {
+    marginTop: 7,
+    color: "#8F8F8F",
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 1.2,
   },
 });
+

@@ -8,6 +8,8 @@ export type ThemedTextProps = TextProps & {
   type?: 'default' | 'title' | 'defaultSemiBold' | 'subtitle' | 'link';
 };
 
+// Komponen teks yang otomatis menyesuaikan warna tema.
+// Type ditentukan supaya bisa jadi judul, link, atau teks biasa.
 export function ThemedText({
   style,
   lightColor,

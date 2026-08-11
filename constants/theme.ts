@@ -5,6 +5,7 @@
 
 import { Platform } from 'react-native';
 
+// Warna utama untuk tema terang dan gelap.
 const tintColorLight = '#0a7ea4';
 const tintColorDark = '#fff';
 
